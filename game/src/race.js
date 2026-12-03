@@ -312,6 +312,7 @@ export function stageShot(race, kind) {
     race.launchRpm = 0.7;
     placeGrid(race);
     for (const car of race.cars) FX.burstSmoke(race.fx, car.x - 20, car.y, 2);
+    for (const car of race.cars) FX.burstIdleTicks(race.fx, car);
     FX.updateCamera(race.fx, race.player, 0, true);
     race.fx.cam.zoom = 1.02;
     // Frame grid and turn 1 together: the staged launch in the lower
@@ -396,7 +397,7 @@ export function stageShot(race, kind) {
     FX.burstSmoke(race.fx, race.player.x, race.player.y, 6);
     // Kerb-scrape cue at the +APEX clip: the NEEDLE's inside wheels ride
     // the kerb band, spraying sparks backward off the vermilion kerb.
-    FX.burstKerbSparks(race.fx, race.player, inside, 30);
+    FX.burstKerbSparks(race.fx, race.player, inside, 38);
     for (let i = 0; i < 8; i++) {
       const kp = pointAt(track, apex.s - 52 + i * 9, inside * (track.width / 2 - 12) + Math.sin(i * 0.9) * 3);
       FX.stampScuff(race.fx, kp.x, kp.y);

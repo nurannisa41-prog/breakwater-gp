@@ -153,6 +153,32 @@ export function burstKerbSparks(fx, car, side, n = 10) {
 
 const CONFETTI_COLORS = ['#e84a27', '#f4ecd8', '#ffd166', '#2a9d8f'];
 
+// Exhaust idle ticks for staged grid cars: a short pre-scattered trail
+// of tiny pale puffs behind the tailpipe, so a frozen countdown frame
+// shows engines idling without any smoke cloud over the car.
+export function burstIdleTicks(fx, car) {
+  const dirX = Math.cos(car.angle);
+  const dirY = Math.sin(car.angle);
+  const sideX = -dirY;
+  const sideY = dirX;
+  const vents = car.profile.id === 'bruiser' ? [-car.profile.wid * 0.22, car.profile.wid * 0.22] : [0];
+  for (const vy of vents) {
+    for (let i = 0; i < 4; i++) {
+      const back = car.profile.len * 0.56 + i * 7.5;
+      spawn(fx, {
+        kind: 'idlepuff',
+        x: car.x - dirX * back + sideX * vy + (Math.random() - 0.5) * 2.5,
+        y: car.y - dirY * back + sideY * vy + (Math.random() - 0.5) * 2.5,
+        vx: -dirX * 26,
+        vy: -dirY * 26 - 6,
+        t: i * 0.09,
+        life: 0.55,
+        r: 2.2 + i * 0.8,
+      });
+    }
+  }
+}
+
 export function burstConfetti(fx, x, y, n = 60) {
   for (let i = 0; i < n; i++) {
     spawn(fx, {
@@ -227,6 +253,7 @@ export function stepEffects(fx, dt) {
       p.vy *= 0.94;
     }
     if (p.kind === 'smoke' || p.kind === 'dust' || p.kind === 'kerbpuff') p.r += dt * 12;
+    if (p.kind === 'idlepuff') p.r += dt * 5;
     if (p.kind === 'rooster') { p.r += dt * 22; p.vy += dt * 160; }
   }
   fx.particles = fx.particles.filter((p) => p.t < p.life);
@@ -327,13 +354,26 @@ export function drawParticles(ctx, fx) {
       ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
       ctx.stroke();
     } else if (p.kind === 'kerbspark') {
-      ctx.strokeStyle = p.white ? `rgba(255,246,230,${a})` : `rgba(255,140,40,${a})`;
+      // Golden-orange scrape sparks with a pale hot core line, long
+      // enough to read as a spray in a frozen frame.
+      ctx.strokeStyle = p.white ? `rgba(255,246,230,${a})` : `rgba(255,158,44,${a})`;
       ctx.lineWidth = p.r;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - p.vx * 0.07, p.y - p.vy * 0.07);
+      ctx.lineTo(p.x - p.vx * 0.085, p.y - p.vy * 0.085);
       ctx.stroke();
+      ctx.strokeStyle = `rgba(255,230,180,${0.7 * a})`;
+      ctx.lineWidth = Math.max(1.2, p.r * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
+      ctx.stroke();
+    } else if (p.kind === 'idlepuff') {
+      ctx.fillStyle = `rgba(226,234,238,${0.5 * a})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
     } else if (p.kind === 'kerbpuff') {
       ctx.fillStyle = `rgba(240,232,216,${0.42 * a})`;
       ctx.beginPath();
